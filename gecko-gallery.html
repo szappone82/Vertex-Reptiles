@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Geckos Available</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root {
+    --ink:       #1e1a16;
+    --parchment: #f7f2eb;
+    --warm-mid:  #ede4d8;
+    --sienna:    #b55a2a;
+    --sienna-lt: #d4784a;
+    --teal:      #2e6b6b;
+    --teal-lt:   #4a9090;
+    --stone:     #7a6e62;
+    --white:     #ffffff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--parchment);
+    color: var(--ink);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 1;
+    background: var(--ink);
+    color: var(--parchment);
+    padding: 3rem 2rem 2.5rem;
+    text-align: center;
+  }
+
+  .header-rule { width: 60px; height: 3px; background: var(--sienna); margin: 0 auto 1.2rem; }
+
+  header h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.4rem, 7vw, 4.2rem);
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    line-height: 1;
+  }
+
+  header h1 em { color: var(--sienna-lt); font-style: italic; }
+
+  header p {
+    margin-top: 0.8rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--teal-lt);
+  }
+
+  .header-rule-bottom {
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, var(--sienna) 0%, var(--teal) 100%);
+  }
+
+  .filter-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--warm-mid);
+    border-bottom: 1.5px solid rgba(30,26,22,0.18);
+    padding: 0.75rem 1.5rem;
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .filter-label {
+    font-size: 0.58rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--stone);
+    margin-right: 0.4rem;
+  }
+
+  .filter-divider { width: 1px; height: 18px; background: rgba(30,26,22,0.2); margin: 0 0.3rem; }
+
+  .filter-btn {
+    padding: 0.3rem 0.85rem;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 1px;
+    transition: all 0.18s;
+    color: var(--ink);
+  }
+
+  .filter-btn:hover { background: var(--ink); color: var(--parchment); }
+  .filter-btn.active { background: var(--teal); border-color: var(--teal); color: white; }
+
+  .gallery {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 1.5rem;
+    padding: 2rem;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .card {
+    background: var(--white);
+    border: 1px solid rgba(30,26,22,0.12);
+    border-radius: 2px;
+    overflow: hidden;
+    transition: transform 0.22s, box-shadow 0.22s;
+    cursor: pointer;
+  }
+
+  .card:hover { transform: translateY(-5px); box-shadow: 0 14px 36px rgba(30,26,22,0.14); }
+
+  .card-img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+
+  .card-img-placeholder {
+    width: 100%;
+    aspect-ratio: 4/3;
+    background: linear-gradient(145deg, #e4d8c8, #cfc3b0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.5rem;
+  }
+
+  .card-body { padding: 1rem 1.1rem 1.25rem; }
+
+  .card-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .card-morph { font-size: 0.58rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--teal); margin-top: 0.25rem; }
+
+  .card-tags { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.65rem; }
+
+  .tag {
+    padding: 0.18rem 0.5rem;
+    border-radius: 1px;
+    font-size: 0.55rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .tag-male    { background: #ddeef0; color: var(--teal); }
+  .tag-female  { background: #f5e4e0; color: #8b3a2a; }
+  .tag-unsexed { background: #e8e4de; color: var(--stone); }
+  .tag-age     { background: #fdf0e6; color: var(--sienna); }
+  .tag-avail   { background: var(--teal); color: white; }
+  .tag-hold    { background: #e8e4de; color: var(--stone); }
+
+  .card-price {
+    margin-top: 0.85rem;
+    font-size: 1.05rem;
+    color: var(--sienna);
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 600;
+  }
+
+  .card-notes { margin-top: 0.45rem; font-size: 0.62rem; line-height: 1.6; color: var(--stone); }
+
+  /* Lightbox */
+  .lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(20,16,12,0.88);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  .lightbox.open { display: flex; }
+
+  .lightbox-content {
+    background: var(--white);
+    max-width: 680px;
+    width: 100%;
+    border-radius: 2px;
+    overflow: hidden;
+    max-height: 92vh;
+    overflow-y: auto;
+    position: relative;
+  }
+
+  .lightbox-img { width: 100%; max-height: 380px; object-fit: cover; display: block; }
+
+  .lightbox-img-placeholder {
+    width: 100%;
+    height: 260px;
+    background: linear-gradient(145deg, #e4d8c8, #cfc3b0);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 5rem;
+  }
+
+  .lightbox-body { padding: 1.5rem 2rem; }
+
+  .lightbox-name { font-family: 'Cormorant Garamond', serif; font-size: 2rem; font-weight: 700; line-height: 1; }
+
+  .lightbox-morph { font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--teal); margin-top: 0.3rem; }
+
+  .lightbox-meta {
+    margin-top: 1.1rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem 2rem;
+  }
+
+  .lightbox-meta dt { font-size: 0.55rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--stone); margin-bottom: 0.1rem; }
+  .lightbox-meta dd { font-size: 0.8rem; color: var(--ink); margin-bottom: 0.5rem; }
+
+  .lightbox-price { margin-top: 0.8rem; font-family: 'Cormorant Garamond', serif; font-size: 1.9rem; font-weight: 600; color: var(--sienna); }
+
+  .lightbox-notes {
+    margin-top: 0.8rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--warm-mid);
+    font-size: 0.7rem;
+    line-height: 1.75;
+    color: var(--stone);
+  }
+
+  /* Contact form */
+  .contact-section {
+    margin-top: 0;
+    padding: 1.5rem 2rem 2rem;
+    background: var(--parchment);
+    border-top: 2px solid var(--warm-mid);
+  }
+
+  .contact-section h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 0.2rem;
+  }
+
+  .contact-section > p {
+    font-size: 0.6rem;
+    letter-spacing: 0.07em;
+    color: var(--stone);
+    margin-bottom: 1.1rem;
+    line-height: 1.7;
+  }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-bottom: 0.7rem; }
+
+  .form-group { display: flex; flex-direction: column; gap: 0.28rem; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  .form-group label { font-size: 0.55rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--stone); }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    padding: 0.55rem 0.75rem;
+    border: 1.5px solid rgba(30,26,22,0.2);
+    background: var(--white);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--ink);
+    border-radius: 1px;
+    outline: none;
+    transition: border-color 0.18s;
+    width: 100%;
+  }
+
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus { border-color: var(--teal); }
+
+  .form-group textarea { resize: vertical; min-height: 82px; line-height: 1.6; }
+
+  .form-submit {
+    width: 100%;
+    margin-top: 0.5rem;
+    padding: 0.8rem;
+    background: var(--teal);
+    color: white;
+    border: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 1px;
+    transition: background 0.2s;
+  }
+
+  .form-submit:hover { background: var(--sienna); }
+
+  .form-success {
+    display: none;
+    text-align: center;
+    padding: 1.5rem;
+    background: #ddeef0;
+    border-radius: 2px;
+  }
+
+  .form-success p { font-size: 0.7rem; color: var(--teal); line-height: 1.8; }
+
+  .close-btn {
+    position: absolute;
+    top: 0.9rem;
+    right: 0.9rem;
+    background: var(--ink);
+    color: white;
+    border: none;
+    width: 1.8rem;
+    height: 1.8rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+
+  .empty { grid-column: 1/-1; text-align: center; padding: 4rem; color: var(--stone); font-size: 0.7rem; letter-spacing: 0.1em; }
+
+  /* QR Modal */
+  .qr-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(20,16,12,0.85);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .qr-modal.open { display: flex; }
+
+  .qr-box {
+    background: var(--white);
+    padding: 2.5rem;
+    border-radius: 2px;
+    text-align: center;
+    max-width: 360px;
+    width: 90%;
+    border-top: 4px solid var(--sienna);
+  }
+
+  .qr-box h2 { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .qr-box > p { font-size: 0.62rem; color: var(--stone); margin-bottom: 1.2rem; line-height: 1.7; letter-spacing: 0.05em; }
+
+  .qr-url-input {
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+    border: 1.5px solid var(--ink);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    margin-bottom: 0.8rem;
+    border-radius: 1px;
+    outline: none;
+  }
+
+  .qr-url-input:focus { border-color: var(--teal); }
+  .qr-btn-row { display: flex; gap: 0.5rem; justify-content: center; }
+
+  .qr-generate-btn {
+    padding: 0.6rem 1.4rem;
+    background: var(--ink);
+    color: var(--parchment);
+    border: none;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 1px;
+  }
+
+  .qr-close-btn {
+    padding: 0.6rem 1.4rem;
+    background: transparent;
+    color: var(--ink);
+    border: 1.5px solid var(--ink);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 1px;
+  }
+
+  #qr-output { display: flex; justify-content: center; margin: 1.2rem 0 0.5rem; }
+
+  .qr-download {
+    display: block;
+    margin-top: 0.6rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--teal);
+    text-decoration: underline;
+    cursor: pointer;
+    background: none;
+    border: none;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .fab {
+    position: fixed;
+    bottom: 1.8rem;
+    right: 1.8rem;
+    z-index: 50;
+    background: var(--sienna);
+    color: white;
+    border: none;
+    padding: 0.75rem 1.3rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 1px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.28);
+    transition: background 0.2s;
+  }
+
+  .fab:hover { background: var(--teal); }
+
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 2rem;
+    font-size: 0.58rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--stone);
+    border-top: 1px solid rgba(30,26,22,0.12);
+  }
+
+  @media (max-width: 520px) {
+    .gallery { padding: 1rem; gap: 1rem; }
+    .lightbox-body, .contact-section { padding: 1rem 1.2rem; }
+    .lightbox-meta, .form-row { grid-template-columns: 1fr; }
+    .fab { bottom: 1rem; right: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-rule"></div>
+  <h1>Available <em>Geckos</em></h1>
+  <p>Browse &nbsp;&middot;&nbsp; Inquire &nbsp;&middot;&nbsp; Adopt</p>
+</header>
+<div class="header-rule-bottom"></div>
+
+<div class="filter-bar">
+  <span class="filter-label">Filter</span>
+  <button class="filter-btn active" data-filter="all">All</button>
+  <div class="filter-divider"></div>
+  <button class="filter-btn" data-filter="available">Available</button>
+  <button class="filter-btn" data-filter="hold">On Hold</button>
+  <div class="filter-divider"></div>
+  <button class="filter-btn" data-filter="male">Male</button>
+  <button class="filter-btn" data-filter="female">Female</button>
+  <button class="filter-btn" data-filter="unsexed">Unsexed</button>
+</div>
+
+<div class="gallery" id="gallery"></div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox">
+  <div class="lightbox-content" id="lightbox-content">
+    <button class="close-btn" onclick="closeLightbox()">✕</button>
+  </div>
+</div>
+
+<!-- QR Modal -->
+<div class="qr-modal" id="qr-modal">
+  <div class="qr-box">
+    <h2>Generate QR Code</h2>
+    <p>Enter the URL where you'll host this gallery, then generate and download your QR code to print or share.</p>
+    <input class="qr-url-input" id="qr-url" type="url" placeholder="https://your-gallery-url.com" />
+    <div class="qr-btn-row">
+      <button class="qr-generate-btn" onclick="generateQR()">Generate</button>
+      <button class="qr-close-btn" onclick="document.getElementById('qr-modal').classList.remove('open')">Close</button>
+    </div>
+    <div id="qr-output"></div>
+    <button class="qr-download" id="qr-download-btn" style="display:none" onclick="downloadQR()">⬇ Download QR Code</button>
+  </div>
+</div>
+
+<button class="fab" onclick="document.getElementById('qr-modal').classList.add('open')">
+  ⬛ Get QR Code
+</button>
+
+<footer>
+  <p>All animals subject to availability &mdash; contact to inquire</p>
+</footer>
+
+<script>
+// =============================================
+// YOUR GECKO DATA — edit this to add your animals
+// sex: "male" | "female" | "unsexed"
+// status: "available" | "hold"
+// =============================================
+const geckos = [
+  {
+    id: 1,
+    name: "Desert King",
+    morph: "Super Hypo Tangerine Carrot Tail",
+    species: "Leopard Gecko",
+    sex: "male",
+    age: "2 years",
+    weight: "78g",
+    price: "$225",
+    status: "available",
+    notes: "Bold feeder, eats Dubia and crickets without hesitation. Confident temperament, easy to handle.",
+    emoji: "🦎",
+    // img: "https://link-to-your-photo.jpg"
+  },
+  {
+    id: 2,
+    name: "Luna",
+    morph: "Blizzard",
+    species: "Leopard Gecko",
+    sex: "female",
+    age: "14 months",
+    weight: "54g",
+    price: "$180",
+    status: "available",
+    notes: "White as snow with a gentle temperament. Excellent eater on mealworms and Dubia.",
+    emoji: "🦎",
+  },
+  {
+    id: 3,
+    name: "Ember",
+    morph: "Blood Tangerine",
+    species: "Leopard Gecko",
+    sex: "female",
+    age: "8 months",
+    weight: "41g",
+    price: "$275",
+    status: "hold",
+    notes: "Stunning deep orange coloration still intensifying. Growing into exceptional color potential.",
+    emoji: "🦎",
+  },
+  {
+    id: 4,
+    name: "Baby #7",
+    morph: "Mack Snow Enigma",
+    species: "Leopard Gecko",
+    sex: "unsexed",
+    age: "6 weeks",
+    weight: "9g",
+    price: "$95",
+    status: "available",
+    notes: "Too young to sex definitively. Will confirm at 3 months. Beautiful high-contrast pattern already showing.",
+    emoji: "🦎",
+  },
+];
+
+// =============================================
+// YOUR EMAIL — update this!
+// =============================================
+const CONTACT_EMAIL = "you@example.com";
+
+// =============================================
+
+function getSexTagClass(sex) {
+  if (sex === 'male') return 'tag-male';
+  if (sex === 'female') return 'tag-female';
+  return 'tag-unsexed';
+}
+
+const gallery = document.getElementById('gallery');
+
+function renderGallery(filter) {
+  gallery.innerHTML = '';
+  const filtered = filter === 'all'
+    ? geckos
+    : geckos.filter(g => g.status === filter || g.sex === filter);
+
+  if (!filtered.length) {
+    gallery.innerHTML = '<div class="empty">No geckos match this filter.</div>';
+    return;
+  }
+
+  filtered.forEach(g => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.onclick = () => openLightbox(g);
+
+    const imgHtml = g.img
+      ? `<img class="card-img" src="${g.img}" alt="${g.name}" loading="lazy">`
+      : `<div class="card-img-placeholder">${g.emoji || '🦎'}</div>`;
+
+    const statusTag = g.status === 'available'
+      ? `<span class="tag tag-avail">Available</span>`
+      : `<span class="tag tag-hold">On Hold</span>`;
+
+    card.innerHTML = `
+      ${imgHtml}
+      <div class="card-body">
+        <div class="card-name">${g.name}</div>
+        <div class="card-morph">${g.morph} &middot; ${g.species}</div>
+        <div class="card-tags">
+          ${statusTag}
+          <span class="tag ${getSexTagClass(g.sex)}">${g.sex}</span>
+          <span class="tag tag-age">${g.age}</span>
+        </div>
+        <div class="card-price">${g.price}</div>
+        <div class="card-notes">${g.notes}</div>
+      </div>
+    `;
+    gallery.appendChild(card);
+  });
+}
+
+function openLightbox(g) {
+  const lb = document.getElementById('lightbox');
+  const content = document.getElementById('lightbox-content');
+
+  const imgHtml = g.img
+    ? `<img class="lightbox-img" src="${g.img}" alt="${g.name}">`
+    : `<div class="lightbox-img-placeholder">${g.emoji || '🦎'}</div>`;
+
+  const statusTag = g.status === 'available'
+    ? `<span class="tag tag-avail">Available</span>`
+    : `<span class="tag tag-hold">On Hold</span>`;
+
+  // Escape for safe use in onclick attribute strings
+  const safeName = g.name.replace(/'/g, "\\'");
+  const safeMorph = g.morph.replace(/'/g, "\\'");
+
+  content.innerHTML = `
+    <button class="close-btn" onclick="closeLightbox()">✕</button>
+    ${imgHtml}
+    <div class="lightbox-body">
+      <div class="lightbox-name">${g.name}</div>
+      <div class="lightbox-morph">${g.morph} &middot; ${g.species}</div>
+      <div style="margin-top:0.6rem;display:flex;gap:0.4rem;flex-wrap:wrap;">
+        ${statusTag}
+        <span class="tag ${getSexTagClass(g.sex)}">${g.sex}</span>
+        <span class="tag tag-age">${g.age}</span>
+      </div>
+      <dl class="lightbox-meta">
+        <dt>Age</dt><dd>${g.age}</dd>
+        <dt>Weight</dt><dd>${g.weight || '—'}</dd>
+        <dt>Sex</dt><dd style="text-transform:capitalize">${g.sex}</dd>
+        <dt>Status</dt><dd style="text-transform:capitalize">${g.status}</dd>
+      </dl>
+      <div class="lightbox-price">${g.price}</div>
+      <div class="lightbox-notes">${g.notes}</div>
+    </div>
+
+    <div class="contact-section">
+      <h3>Interested in ${g.name}?</h3>
+      <p>Fill out the form and we'll get back to you as soon as possible.</p>
+      <div id="contact-form-wrap">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Your Name *</label>
+            <input type="text" id="cf-name" placeholder="Jane Smith" />
+          </div>
+          <div class="form-group">
+            <label>Email Address *</label>
+            <input type="email" id="cf-email" placeholder="jane@email.com" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Phone (optional)</label>
+            <input type="tel" id="cf-phone" placeholder="(555) 000-0000" />
+          </div>
+          <div class="form-group">
+            <label>Preferred Contact Method *</label>
+            <select id="cf-contact-pref">
+              <option value="">— select —</option>
+              <option value="Email">Email</option>
+              <option value="Text">Text</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>How did you find us?</label>
+            <select id="cf-how">
+              <option value="">— select —</option>
+              <option>QR Code / flyer</option>
+              <option>Word of mouth</option>
+              <option>Social media</option>
+              <option>Reptile show / event</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group full">
+            <label>Message</label>
+            <textarea id="cf-message" placeholder="Any questions? Tell us about your gecko experience, setup, etc..."></textarea>
+          </div>
+        </div>
+        <button class="form-submit" onclick="submitInquiry('${safeName}', '${safeMorph}')">Send Inquiry &rarr;</button>
+      </div>
+      <div class="form-success" id="form-success">
+        <p>✓ &nbsp;Your inquiry about <strong>${g.name}</strong> has been sent!<br>We'll be in touch soon.</p>
+      </div>
+    </div>
+  `;
+  lb.classList.add('open');
+}
+
+function submitInquiry(geckoName, geckoMorph) {
+  const name        = (document.getElementById('cf-name')?.value || '').trim();
+  const email       = (document.getElementById('cf-email')?.value || '').trim();
+  const phone       = (document.getElementById('cf-phone')?.value || '').trim();
+  const contactPref = (document.getElementById('cf-contact-pref')?.value || '').trim();
+  const how         = (document.getElementById('cf-how')?.value || '').trim();
+  const message     = (document.getElementById('cf-message')?.value || '').trim();
+
+  if (!name)  { alert('Please enter your name.'); return; }
+  if (!email || !email.includes('@')) { alert('Please enter a valid email address.'); return; }
+  if (!contactPref) { alert('Please select a preferred contact method.'); return; }
+  if (contactPref === 'Text' && !phone) { alert('Please enter a phone number — you selected Text as your preferred contact method.'); return; }
+
+  const bodyLines = [
+    `Inquiry about: ${geckoName} (${geckoMorph})`,
+    '',
+    `Name: ${name}`,
+    `Email: ${email}`,
+    phone       ? `Phone: ${phone}` : null,
+    contactPref ? `Preferred contact: ${contactPref}` : null,
+    how         ? `Found via: ${how}` : null,
+    '',
+    message ? `Message:\n${message}` : '(No additional message)',
+  ].filter(l => l !== null).join('\n');
+
+  const mailto = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Gecko Inquiry: ' + geckoName)}&body=${encodeURIComponent(bodyLines)}`;
+  window.location.href = mailto;
+
+  document.getElementById('contact-form-wrap').style.display = 'none';
+  document.getElementById('form-success').style.display = 'block';
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+
+document.getElementById('lightbox').addEventListener('click', function(e) {
+  if (e.target === this) closeLightbox();
+});
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderGallery(btn.dataset.filter);
+  });
+});
+
+function generateQR() {
+  const url = document.getElementById('qr-url').value.trim();
+  if (!url) { alert('Please enter a URL first.'); return; }
+  const output = document.getElementById('qr-output');
+  output.innerHTML = '';
+  new QRCode(output, {
+    text: url,
+    width: 200,
+    height: 200,
+    colorDark: '#1e1a16',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.H
+  });
+  document.getElementById('qr-download-btn').style.display = 'block';
+}
+
+function downloadQR() {
+  const canvas = document.querySelector('#qr-output canvas');
+  if (!canvas) return;
+  const link = document.createElement('a');
+  link.download = 'gecko-gallery-qr.png';
+  link.href = canvas.toDataURL();
+  link.click();
+}
+
+renderGallery('all');
+</script>
+</body>
+</html>
